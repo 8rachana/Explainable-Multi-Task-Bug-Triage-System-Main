@@ -1,27 +1,26 @@
 # Autonomous Bug Triage Cockpit (React Enterprise Edition)
 **Folder:** `ui_improved/`  
-**Candidate:** Rachana R (SRN: `PES2PGE24DS285`) | **Guide:** Prof. Ramesh G  
-**Institution:** PES University | M.Tech Data Science & AI (Phase 2 Review 2)
+**Candidate:** Rachana R | **Guide:** Prof. Ramesh G  
+**Institution:** PES University | M.Tech Data Science & AI 
 
 ---
 
 ## 🌟 Overview & Key Features
+Explainable Multi-Task Bug Report Prioritization and Triage System
+M.Tech Capstone Project | PES University | Candidate: Rachana R | Guide: Prof. Ramesh G
 
-This folder contains the complete, modern **React 18** enterprise dashboard developed in direct response to **Prof. Ramesh G's** guidance for Review 2.
+In modern enterprise software repositories (like Eclipse, Mozilla, or Jira), thousands of defect reports arrive every month. Manual triage is slow, error-prone, and accounts for up to 45% of maintenance costs. Furthermore, 87.9% of incoming bugs are normal (P3), causing standard machine learning models to collapse and miss critical P1 Blocker bugs.
 
-### What Was Asked & Implemented:
+This project delivers an autonomous, 4-layer multi-agent AI system that triages any incoming bug report in under 260 milliseconds:
 
-1. **Full React Architecture (Light Theme):**
-   - Clean, professional executive palette (`#F8FAFC` page background, `#003366` navy primary, `#0F4C81` steel blue, and high-contrast typography).
-   - Component-driven architecture with reactive state management (`useState`, `useEffect`).
+Predicts defect priority (P1 Blocker to P5 Trivial) without collapsing to the majority class.
+Detects duplicate bug reports to eliminate wasted developer effort.
+Recommends the best maintainer based on subsystem expertise and active sprint load.
+Explains its decision via word-level color-coded token heatmaps.
+Simulates real-time dispatch directly into Atlassian Jira sprints via REST Webhooks.
 
-2. **Two-Way Bug Tracker Connectivity (Jira / Bugzilla / GitHub Integration):**
-   - **Clickable Eclipse Bugzilla Links:** Every candidate in the Duplicate Radar has a live link button (`[Open on Bugzilla ↗]`) that connects directly to the real public ticket on `bugs.eclipse.org` (e.g., Bug #9704, #13584, #10268).
-   - **One-Click Jira Incident Dispatch Modal:** An interactive `[🚀 Dispatch to Jira / Webhook]` action that simulates automated ticket creation (`#JIRA-2026-9812`) and notification to the `#critical-incident-war-room`.
-   - **Tab 3: Issue Tracker Integrations:** Dedicated dashboard view showcasing connectors for Eclipse Bugzilla, Atlassian Jira, and GitHub Issues.
 
-3. **Dedicated "AI Agents & Model Health Telemetry" Tab (Prof. Ramesh's Direct Request):**
-   - **Tab 2: AI Agents & Model Health:** Displays the 5 background models powering the system:
+ **Dedicated "AI Agents & Model Health Telemetry":**
      * **Agent 1 (Ingestion):** Compiled Regex + WordNet (15.0 ms, 50,000 vocab, 0% tokenizer corruption).
      * **Agent 2 (Topic & Radar):** LDA ($k=10$) + Meta FAISS + BM25Okapi RRF (115.31 ms, 10k vectors, 8,192 capacity).
      * **Agent 3 (Classifier):** BERT-base + Rank-8 LoRA + Focal Loss (1.2 MB checkpoint, 29.6 ms, 0.84 Macro F1).
@@ -60,6 +59,6 @@ Then open: **`http://localhost:3000`**
 
 ---
 
-## 🔒 File Safety & Non-Interference Guarantee
+##  File Safety & Non-Interference Guarantee
 All new React code lives strictly inside `ui_improved/`.  
-**Zero existing files outside this folder were touched or altered.**
+

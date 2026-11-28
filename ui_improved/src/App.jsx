@@ -484,6 +484,8 @@ export default function App() {
     }, 600);
   };
 
+  const activeTriage = triageResult || PRESET_SCENARIOS[selectedScenarioKey] || PRESET_SCENARIOS["Scenario 1: Critical JVM Deadlock on Startup (P1 Blocker)"];
+
   return (
     <div className="app-container">
       {/* HEADER BANNER */}
@@ -1049,7 +1051,10 @@ export default function App() {
             <div className="content-card" style={{ padding: "14px" }}>
               <div style={{ fontSize: "11px", fontWeight: "700", color: "var(--navy-800)", marginBottom: "4px" }}>AGENT 1: INGESTION</div>
               <div style={{ fontSize: "13px", fontWeight: "700", color: "var(--text-main)" }}>Noise Sanitizer</div>
-              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "6px" }}>
+              <div style={{ fontSize: "11.5px", color: "var(--navy-700)", background: "var(--blue-50)", padding: "6px 8px", borderRadius: "4px", marginTop: "6px", marginBottom: "8px", lineHeight: "1.35" }}>
+                Cleans messy bug reports by removing random memory codes while keeping real crash details.
+              </div>
+              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", lineHeight: "1.45" }}>
                 • Model: Compiled Regex + WordNet<br />
                 • Vocab: 50,000 terms<br />
                 • Latency: 15.0 ms<br />
@@ -1059,7 +1064,10 @@ export default function App() {
             <div className="content-card" style={{ padding: "14px" }}>
               <div style={{ fontSize: "11px", fontWeight: "700", color: "var(--navy-800)", marginBottom: "4px" }}>AGENT 2: ROUTER & RADAR</div>
               <div style={{ fontSize: "13px", fontWeight: "700", color: "var(--text-main)" }}>Hybrid Searcher</div>
-              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "6px" }}>
+              <div style={{ fontSize: "11.5px", color: "var(--navy-700)", background: "var(--blue-50)", padding: "6px 8px", borderRadius: "4px", marginTop: "6px", marginBottom: "8px", lineHeight: "1.35" }}>
+                Scans 10,000 past tickets to find similar issues and identifies which team should handle it.
+              </div>
+              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", lineHeight: "1.45" }}>
                 • Model: LDA (k=10) + FAISS + BM25<br />
                 • Vectors: 10,000 bug vectors<br />
                 • Context: 8,192 tokens<br />
@@ -1069,7 +1077,10 @@ export default function App() {
             <div className="content-card" style={{ padding: "14px" }}>
               <div style={{ fontSize: "11px", fontWeight: "700", color: "var(--navy-800)", marginBottom: "4px" }}>AGENT 3: CLASSIFIER</div>
               <div style={{ fontSize: "13px", fontWeight: "700", color: "var(--text-main)" }}>LoRA Priority Engine</div>
-              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "6px" }}>
+              <div style={{ fontSize: "11.5px", color: "var(--navy-700)", background: "var(--blue-50)", padding: "6px 8px", borderRadius: "4px", marginTop: "6px", marginBottom: "8px", lineHeight: "1.35" }}>
+                Accurately judges bug urgency from critical blocker to minor fix, never ignoring rare crashes.
+              </div>
+              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", lineHeight: "1.45" }}>
                 • Model: BERT-base + LoRA (r=8)<br />
                 • Loss: Focal Loss (&gamma;=2.0)<br />
                 • Checkpoint: 1.2 MB<br />
@@ -1079,7 +1090,10 @@ export default function App() {
             <div className="content-card" style={{ padding: "14px" }}>
               <div style={{ fontSize: "11px", fontWeight: "700", color: "var(--navy-800)", marginBottom: "4px" }}>AGENT 4: DEDUPLICATOR</div>
               <div style={{ fontSize: "13px", fontWeight: "700", color: "var(--text-main)" }}>Siamese SBERT</div>
-              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "6px" }}>
+              <div style={{ fontSize: "11.5px", color: "var(--navy-700)", background: "var(--blue-50)", padding: "6px 8px", borderRadius: "4px", marginTop: "6px", marginBottom: "8px", lineHeight: "1.35" }}>
+                Checks if this bug was already reported before and finds the best engineer who solved it.
+              </div>
+              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", lineHeight: "1.45" }}>
                 • Model: Dual-Branch SBERT<br />
                 • Weights: Tied / Shared<br />
                 • Latency: 16.2 ms<br />
@@ -1089,7 +1103,10 @@ export default function App() {
             <div className="content-card" style={{ padding: "14px" }}>
               <div style={{ fontSize: "11px", fontWeight: "700", color: "var(--navy-800)", marginBottom: "4px" }}>AGENT 5: XAI & RAG</div>
               <div style={{ fontSize: "13px", fontWeight: "700", color: "var(--text-main)" }}>Grounded Advisor</div>
-              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "6px" }}>
+              <div style={{ fontSize: "11.5px", color: "var(--navy-700)", background: "var(--blue-50)", padding: "6px 8px", borderRadius: "4px", marginTop: "6px", marginBottom: "8px", lineHeight: "1.35" }}>
+                Explains why the decision was made in plain words and suggests step-by-step fix recommendations.
+              </div>
+              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", lineHeight: "1.45" }}>
                 • Model: Autograd &times; Input<br />
                 • XAI Latency: 35.0 ms<br />
                 • RAG Latency: 3.0 ms<br />
@@ -1181,7 +1198,7 @@ export default function App() {
       )}
 
       {/* JIRA DISPATCH MODAL */}
-      {isModalOpen && triageResult && (
+      {isModalOpen && (
         <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">
@@ -1191,11 +1208,11 @@ export default function App() {
               Dispatches the completed triage dossier into the active project issue tracker via REST Webhook:
             </div>
             <div style={{ background: "var(--bg-card-subtle)", padding: "12px", borderRadius: "var(--radius-sm)", fontSize: "12px", marginBottom: "14px" }}>
-              <div><b>Issue Summary:</b> {triageResult.title}</div>
-              <div style={{ marginTop: "4px" }}><b>Priority Verdict:</b> <span className={`badge-${triageResult.priority.toLowerCase()}`}>{triageResult.priority}</span></div>
-              <div style={{ marginTop: "4px" }}><b>Target SLA:</b> {triageResult.sla} ({triageResult.channel})</div>
-              <div style={{ marginTop: "4px" }}><b>Assigned Maintainer:</b> @{triageResult.devs[0]?.name.toLowerCase().replace(' ', '_')}</div>
-              <div style={{ marginTop: "4px" }}><b>Grounded Citations:</b> {triageResult.citations.join(", ")}</div>
+              <div><b>Issue Summary:</b> {activeTriage.title}</div>
+              <div style={{ marginTop: "4px" }}><b>Priority Verdict:</b> <span className={`badge-${activeTriage.priority.toLowerCase()}`}>{activeTriage.priority}</span></div>
+              <div style={{ marginTop: "4px" }}><b>Target SLA:</b> {activeTriage.sla} ({activeTriage.channel})</div>
+              <div style={{ marginTop: "4px" }}><b>Assigned Maintainer:</b> @{activeTriage.devs[0]?.name.toLowerCase().replace(' ', '_')}</div>
+              <div style={{ marginTop: "4px" }}><b>Grounded Citations:</b> {activeTriage.citations.join(", ")}</div>
             </div>
             {dispatchStatus === "dispatching" && (
               <div style={{ textAlign: "center", padding: "10px", color: "var(--navy-700)", fontWeight: "600", fontSize: "13px" }}>
@@ -1207,7 +1224,7 @@ export default function App() {
                 <div style={{ background: "var(--green-100)", color: "var(--green-600)", padding: "12px 14px", borderRadius: "var(--radius-sm)", fontSize: "12.5px", fontWeight: "600", marginBottom: "12px", border: "1px solid #BBF7D0" }}>
                   <div>✓ Successfully dispatched via REST Webhook!</div>
                   <div style={{ fontWeight: "400", fontSize: "12px", marginTop: "4px", color: "var(--text-muted)" }}>
-                    Generated Ticket: <b>#JIRA-2026-9812</b> | Status: <b>HTTP 201 Created</b> | Target Channel: <b>#{triageResult.channel.replace('#', '')}</b>
+                    Generated Ticket: <b>#JIRA-2026-9812</b> | Status: <b>HTTP 201 Created</b> | Target Channel: <b>#{activeTriage.channel.replace('#', '')}</b>
                   </div>
                 </div>
 
@@ -1219,11 +1236,11 @@ export default function App() {
                   <div style={{ color: "#38BDF8", marginTop: "4px" }}>
                     {JSON.stringify({
                       issue_key: "JIRA-2026-9812",
-                      summary: triageResult.title,
-                      priority: triageResult.priority,
-                      assignee: triageResult.devs[0]?.name,
-                      sla: triageResult.sla,
-                      linked_citations: triageResult.citations
+                      summary: activeTriage.title,
+                      priority: activeTriage.priority,
+                      assignee: activeTriage.devs[0]?.name,
+                      sla: activeTriage.sla,
+                      linked_citations: activeTriage.citations
                     }, null, 2)}
                   </div>
                 </div>
@@ -1232,14 +1249,14 @@ export default function App() {
                   <button
                     onClick={() => {
                       setIsModalOpen(false);
-                      setSelectedDefect(triageResult.duplicates[0]);
+                      setSelectedDefect(activeTriage.duplicates[0]);
                     }}
                     style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 14px", background: "var(--navy-800)", color: "#FFFFFF", borderRadius: "var(--radius-sm)", fontSize: "12px", fontWeight: "600", border: "none", cursor: "pointer" }}
                   >
-                    <span>🔍 Inspect Precedent Bug #{triageResult.duplicates[0]?.id || 9704}</span>
+                    <span>🔍 Inspect Precedent Bug #{activeTriage.duplicates[0]?.id || 9704}</span>
                   </button>
                   <a
-                    href={`https://github.com/eclipse-platform/eclipse.platform/issues/new?title=${encodeURIComponent(triageResult.title)}&body=${encodeURIComponent("Priority: " + triageResult.priority + " | Component: " + triageResult.component + "\n\nDescription:\n" + triageResult.description)}`}
+                    href={`https://github.com/eclipse-platform/eclipse.platform/issues/new?title=${encodeURIComponent(activeTriage.title)}&body=${encodeURIComponent("Priority: " + activeTriage.priority + " | Component: " + activeTriage.component + "\n\nDescription:\n" + activeTriage.description)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 14px", background: "var(--green-100)", color: "var(--green-700)", border: "1px solid #BBF7D0", borderRadius: "var(--radius-sm)", fontSize: "12px", fontWeight: "600", textDecoration: "none" }}
