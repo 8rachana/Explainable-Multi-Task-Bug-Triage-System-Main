@@ -52,3 +52,6 @@ phase2_sota_architecture.png
 
 *.git_old_repo_backup
 .git_old_repo_backup
+
+# Legacy prototype
+ui/
