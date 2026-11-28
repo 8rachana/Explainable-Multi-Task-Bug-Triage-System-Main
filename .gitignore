@@ -1,0 +1,54 @@
+# Virtual Environment
+.venv/
+env/
+venv/
+
+# Python Caches & Checkpoints
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+.vscode/
+.idea/
+node_modules/
+
+# Raw Datasets & Storage-Heavy Files (>100MB)
+data/
+scratch/
+Base_Main/TrainingBERTClassifiers/BERTTrained/
+Base_Main/extracted/*.csv
+*.csv
+
+# Unwanted Presentations (keep only the final Phase 2 Review 2)
+*.pptx
+!Phase 2 review 2.pptx
+
+# Unwanted Documents & Drafts
+*.docx
+*.pdf
+!basepaper.pdf
+*.txt
+!requirements.txt
+Chat_History*
+
+# Unwanted Temporary Scripts
+build_*.py
+create_*_ppt.py
+update_review1_bullet.py
+populate_presentation.py
+generate_report_docx.py
+
+# Unwanted Temporary Logos & Duplicate Architecture Images
+pes_logo_*
+pes_university_logo.png
+topic_pie_chart.png
+finalized_phase2.png
+phase1 architecture.png
+phase2 architecture.png
+phase2_architecture_themed.png
+phase2_architecture_updated.*
+phase2_sota_architecture.png
+
+*.git_old_repo_backup
+.git_old_repo_backup
