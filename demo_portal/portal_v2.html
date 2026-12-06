@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudSync Workspace Portal</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --navy: #003366;
+      --blue: #2563EB;
+      --text: #0F172A;
+      --muted: #475569;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --green: #16A34A;
+      --green-bg: #F0FDF4;
+      --purple: #7C3AED;
+      --purple-bg: #F5F3FF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    .topbar {
+      background: linear-gradient(135deg, #002244, #0F4C81);
+      color: #fff;
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0, 34, 68, 0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 19px; font-weight: 700; }
+    .version-pill {
+      background: rgba(22, 163, 74, 0.25);
+      border: 1px solid #86EFAC;
+      color: #DCFCE7;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .topbar-links { display: flex; align-items: center; gap: 10px; }
+    .nav-link {
+      color: #F8FAFC;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+    }
+    .nav-link:hover { background: rgba(255, 255, 255, 0.22); }
+    .container { max-width: 1140px; margin: 24px auto; padding: 0 20px; }
+    .grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+      margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--navy); }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1D4ED8; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { background: #15803D; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1px solid #CBD5E1; }
+    .btn-outline:hover { background: #F1F5F9; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #B91C1C; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-purple:hover { background: #6D28D9; }
+    .file-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      background: #F8FAFC;
+    }
+    .status-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+    .tag-ok { background: var(--green-bg); color: var(--green); border: 1px solid #BBF7D0; }
+    .tag-new { background: var(--purple-bg); color: var(--purple); border: 1px solid #DDD6FE; }
+    .success-box {
+      display: none;
+      margin-top: 14px;
+      background: var(--green-bg);
+      border: 1.5px solid #86EFAC;
+      border-radius: 8px;
+      padding: 14px;
+      color: #166534;
+      font-size: 13px;
+    }
+    .success-box.show { display: block; }
+    .fixed-prefs-panel {
+      display: none;
+      margin-top: 14px;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .fixed-prefs-panel.show { display: block; }
+    .clean-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      gap: 12px;
+    }
+    .btn-amber { background: #D97706; color: #fff; }
+    .btn-amber:hover { background: #B45309; }
+    .tag-pending { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
+    .broken-ui-box {
+      position: relative;
+      height: 82px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .broken-label { position: absolute; top: 14px; left: 14px; font-size: 13px; font-weight: 700; color: #0F172A; }
+    .broken-btn-1 { position: absolute; top: 10px; left: 72px; background: #2563EB; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; opacity: 0.92; }
+    .broken-btn-2 { position: absolute; top: 24px; left: 118px; background: #16A34A; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; transform: rotate(-4deg); }
+    .broken-clipped { position: absolute; top: 54px; left: 14px; width: 135px; white-space: nowrap; overflow: hidden; color: #64748B; font-size: 12px; }
+    .crash-box {
+      display: none;
+      margin-top: 12px;
+      background: var(--red-bg);
+      border: 1.5px solid #FCA5A5;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .crash-box.show { display: block; }
+    .stack-trace {
+      background: #0F172A;
+      color: #F87171;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin: 10px 0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .triage-toast {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #ECFDF5;
+      border: 1px solid #6EE7B7;
+      color: #065F46;
+      font-size: 13px;
+    }
+    .triage-toast.show { display: block; }
+    .note-item {
+      padding: 9px 12px;
+      border-left: 3px solid var(--green);
+      background: #F8FAFC;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      background: #fff;
+      width: 92%;
+      max-width: 560px;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .form-field { margin-bottom: 12px; }
+    .form-field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span style="font-size:22px;">☁️</span>
+      <h1>CloudSync Workspace Portal</h1>
+      <span class="version-pill">Release v2.0</span>
+    </div>
+    <div class="topbar-links">
+      <button class="nav-link" onclick="openCustomBugModal()">🐞 Report Bug</button>
+      <a class="nav-link" href="/triage" target="_blank">🎯 AI Triage Dashboard ↗</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="grid">
+      <!-- LEFT: UPDATED WORKSPACE FILES, PREFERENCES, AND NEW v2.0 MODULES -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📁 Workspace Project Files</span>
+            <button class="btn btn-primary" id="btnV2SyncAction" onclick="runV2SyncAction()">🔄 Sync Workspace</button>
+          </div>
+          <div class="file-row">
+            <span><b>CoreRuntimeManager.java</b> <small style="color:var(--muted);">(Workspace Core • 24 KB)</small></span>
+            <span class="status-tag tag-ok" id="syncBadge1">Saved</span>
+          </div>
+          <div class="file-row">
+            <span><b>RemoteSyncWorker.java</b> <small style="color:var(--muted);" id="syncFileNote">(Team / Sync • 18 KB)</small></span>
+            <span class="status-tag tag-pending" id="syncBadge2">Pending Sync</span>
+          </div>
+          <div class="file-row">
+            <span><b>PreferencesToolbarDialog.jsx</b> <small style="color:var(--muted);" id="uiFileNote">(UI / Workbench • 11 KB)</small></span>
+            <span class="status-tag tag-ok" id="uiFileBadge">Saved</span>
+          </div>
+
+          <div id="v2SyncSuccess" class="success-box">
+            <b>✅ Workspace Synchronized Successfully</b> — Fixed in v2.0 based on your v1.0 triage report (118 ms).
+          </div>
+          <div id="v2SyncStillBroken" class="crash-box">
+            <b style="color:var(--red); font-size:14px;">🚨 Synchronization Error (HTTP 500 — Unreported in v1.0)</b>
+            <p style="font-size:12.5px; color:#7F1D1D; margin-top:6px;">
+              Workspace synchronization froze and crashed while refreshing remote project resources.
+            </p>
+            <div class="stack-trace">java.lang.NullPointerException: Cannot invoke "RemoteSyncSession.acquireLock()" because "this.syncContext" is null
+    at com.cloudsync.workspace.RemoteSyncWorker.synchronizeWorkspace(RemoteSyncWorker.java:214)
+    at com.cloudsync.core.WorkspaceEngine.startSyncJob(WorkspaceEngine.java:89)
+Caused by: Deadlock / uninitialized synchronization handle during concurrent workspace refresh.</div>
+            <button class="btn btn-danger" id="btnSubmitV2UnfixedSync" onclick="submitV2UnfixedSyncBug()">
+              🚀 Report Crash to AI Triage
+            </button>
+            <div id="v2UnfixedSyncToast" class="triage-toast"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔌 Application Server Plug-in Connector</span>
+            <button class="btn btn-danger" id="btnV2PluginAction" onclick="runV2PluginAction()">🔗 Connect App Server</button>
+          </div>
+          <p style="font-size:12.5px; color:var(--muted);">
+            Connect the workspace plug-in to the remote enterprise application server via CORBA / EJB lookup.
+          </p>
+          <div id="v2PluginSuccess" class="success-box">
+            <b>✅ Application Server Connected Successfully</b> — Fixed in v2.0 based on your v1.0 triage report (84 ms).
+          </div>
+          <div id="v2PluginStillBroken" class="crash-box">
+            <b style="color:var(--red); font-size:14px;">🔥 Plug-in ClassLoader Lookup Failure (Blocker — Unreported in v1.0)</b>
+            <p style="font-size:12.5px; color:#7F1D1D; margin-top:6px;">
+              Unable to connect to application server from within plug-in — ClassLoader failed to resolve CORBA / EJB factory classes.
+            </p>
+            <div class="stack-trace">org.omg.CORBA.INITIALIZE: Unable to create instance of com.sybase.CORBA.ORB
+    Cause: Plug-in ClassLoader cannot resolve CORBA/EJB client factory classes bundled inside plug-in .jar
+    Impact: Blocks all remote enterprise application server connections across workspace</div>
+            <button class="btn btn-danger" id="btnSubmitV2UnfixedPlugin" onclick="submitV2UnfixedPluginBug()">
+              🚀 Report Connection Failure to AI Triage
+            </button>
+            <div id="v2UnfixedPluginToast" class="triage-toast"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">⚙️ Workspace Preferences</span>
+            <button class="btn btn-outline" onclick="toggleV2UIAction()">🎨 Display Settings</button>
+          </div>
+          <p style="font-size:12.5px; color:var(--muted);">
+            Configure editor theme, panel layout, and toolbar controls.
+          </p>
+          <div id="v2FixedUI" class="fixed-prefs-panel">
+            <div class="clean-toolbar">
+              <div>
+                <div style="font-weight:700; font-size:13px;">Theme Settings &amp; Toolbar</div>
+                <div style="font-size:12px; color:var(--muted);">✅ Fixed in v2.0 based on your v1.0 triage report — layout &amp; tooltips aligned cleanly.</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-shrink:0;">
+                <button class="btn btn-primary" onclick="alert('Layout saved successfully!')">Save Layout</button>
+                <button class="btn btn-outline" onclick="alert('Defaults restored!')">Reset Defaults</button>
+              </div>
+            </div>
+          </div>
+          <div id="v2BrokenUI" class="fixed-prefs-panel" style="background:#F8FAFC; border-color:#CBD5E1;">
+            <div class="broken-ui-box">
+              <div class="broken-label">Theme Settings &amp; Toolbar:</div>
+              <button class="broken-btn-1">Save Layout</button>
+              <button class="broken-btn-2">Reset Defaults</button>
+              <div class="broken-clipped">Tooltip description text is cut off and misaligned on dialog resize...</div>
+            </div>
+            <button class="btn btn-amber" id="btnSubmitV2UnfixedUI" onclick="submitV2UnfixedUIBug()">
+              🚀 Report UI Issue to AI Triage
+            </button>
+            <div id="v2UnfixedUIToast" class="triage-toast"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">✨ Workspace Tools (New in v2.0)</span>
+            <span class="status-tag tag-new">v2.0 Modules</span>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-purple" onclick="triggerV2NewBug()">📄 Export Analytics PDF</button>
+            <button class="btn btn-outline" onclick="triggerV2DuplicateBug()">☁️ Run Background Auto-Sync</button>
+            <button class="btn btn-outline" onclick="triggerV2DuplicatePluginBug()">🔌 Test Enterprise EJB Connector</button>
+          </div>
+
+          <div id="v2NewBugBox" class="crash-box" style="border-color:#C4B5FD; background:#FAF5FF;">
+            <b style="color:#5B21B6; font-size:13.5px;">🚨 PDF Export Error (OutOfMemoryError)</b>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:5px;">
+              Exporting multi-chart analytics reports to PDF aborted due to Java heap memory exhaustion.
+            </p>
+            <div class="stack-trace">java.lang.OutOfMemoryError: Java heap space while rendering vector PDF chart buffers
+    at com.cloudsync.export.PdfChartRenderer.renderHighDpiCanvas(PdfChartRenderer.java:147)
+    at com.cloudsync.export.AnalyticsExportService.generateReportPdf(AnalyticsExportService.java:63)</div>
+            <button class="btn btn-purple" id="btnSubmitV2New" onclick="submitV2NewBug()">
+              🚀 Report Crash to AI Triage
+            </button>
+            <div id="v2NewToast" class="triage-toast"></div>
+          </div>
+
+          <div id="v2DupBugBox" class="crash-box">
+            <b style="color:var(--red); font-size:13.5px;">🚨 Background Auto-Sync Failure</b>
+            <p style="font-size:12.5px; color:#7F1D1D; margin-top:5px;">
+              Remote server workspace sync froze and failed with a null reference lock error while refreshing project files in the background queue.
+            </p>
+            <div class="stack-trace">RemoteSyncWorker: NullPointerException because syncContext is uninitialized while acquiring lock during background auto-sync queue refresh. Workspace synchronization deadlock blocks file sync.</div>
+            <button class="btn btn-danger" id="btnSubmitV2Dup" onclick="submitV2DuplicateBug()">
+              🚀 Report Crash to AI Triage
+            </button>
+            <div id="v2DupToast" class="triage-toast"></div>
+          </div>
+
+          <div id="v2DupPluginBox" class="crash-box">
+            <b style="color:var(--red); font-size:13.5px;">🚨 Enterprise EJB / CORBA Connector Failure</b>
+            <p style="font-size:12.5px; color:#7F1D1D; margin-top:5px;">
+              Connecting to the remote enterprise application server from within the bundled plug-in .jar failed for CORBA and EJB lookups.
+            </p>
+            <div class="stack-trace">Plug-in ClassLoader exception: Unable to create instance of com.sybase.CORBA.ORB even with client jars bundled inside plug-in directory (CORBA/EJB Factory pattern classloading failure).</div>
+            <button class="btn btn-danger" id="btnSubmitV2DupPlugin" onclick="submitV2DuplicatePluginBug()">
+              🚀 Report Connection Failure to AI Triage
+            </button>
+            <div id="v2DupPluginToast" class="triage-toast"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: NOTES & REPORTED BUGS -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📝 Workspace Notes</span>
+          </div>
+          <div class="input-row">
+            <input type="text" id="noteInput" placeholder="Add a team note..." />
+            <button class="btn btn-green" onclick="addNote()">Add</button>
+          </div>
+          <div id="notesList">
+            <div class="note-item">Release v2.0 deployed with sync lock and toolbar layout fixes.</div>
+            <div class="note-item">Added PDF Analytics Export and Background Auto-Sync modules.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📡 Reported Bugs</span>
+            <button class="btn btn-outline" style="padding:4px 8px; font-size:11.5px;" onclick="loadPortalBugs()">↻ Refresh</button>
+          </div>
+          <div id="liveBugHistory" style="font-size:12.5px; color:var(--muted);">
+            No bugs reported yet.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM BUG MODAL -->
+  <div id="customBugModal" class="modal-bg">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="font-size:16px; color:var(--navy);">🐞 Report Bug (Release v2.0)</h3>
+        <button class="btn btn-outline" style="padding:4px 9px;" onclick="closeCustomBugModal()">✕</button>
+      </div>
+      <div class="form-field">
+        <label>Bug Title</label>
+        <input type="text" id="customTitle" placeholder="Enter bug title..." />
+      </div>
+      <div class="form-field">
+        <label>Component</label>
+        <select id="customComp">
+          <option value="Core Runtime">Core Runtime</option>
+          <option value="Team">Team / Synchronization</option>
+          <option value="UI">UI / Workbench</option>
+          <option value="Debug">Debug</option>
+          <option value="JDT">JDT / Export</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Description / Error Trace</label>
+        <textarea id="customDesc" rows="4" placeholder="Describe the issue or paste error trace..."></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closeCustomBugModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitCustomBug()">🚀 Submit to AI Triage</button>
+      </div>
+      <div id="customToast" class="triage-toast"></div>
+    </div>
+  </div>
+
+  <script>
+    function addNote() {
+      const inp = document.getElementById("noteInput");
+      if (!inp.value.trim()) return;
+      const div = document.createElement("div");
+      div.className = "note-item";
+      div.textContent = inp.value.trim();
+      document.getElementById("notesList").prepend(div);
+      inp.value = "";
+    }
+
+    window.v1Fixed = { sync: false, plugin: false, ui: false };
+
+    function applyDynamicV2Fixes(allBugs) {
+      const v1Bugs = (allBugs || []).filter(b => b.release === "v1.0");
+      const hasSync = v1Bugs.some(b => (b.component === "Team") || (b.title || "").toLowerCase().includes("synchronization"));
+      const hasPlugin = v1Bugs.some(b => (b.component === "Resources") || (b.title || "").toLowerCase().includes("classloader"));
+      const hasUI = v1Bugs.some(b => (b.component === "UI") || (b.title || "").toLowerCase().includes("toolbar"));
+      window.v1Fixed = { sync: hasSync, plugin: hasPlugin, ui: hasUI };
+
+      const syncBtn = document.getElementById("btnV2SyncAction");
+      const syncB2 = document.getElementById("syncBadge2");
+      const syncNote = document.getElementById("syncFileNote");
+      if (hasSync) {
+        syncBtn.className = "btn btn-green";
+        syncB2.className = "status-tag tag-ok";
+        syncB2.textContent = "Fixed in v2.0";
+        syncNote.textContent = "(Team / Sync • Patched in v2.0)";
+      } else {
+        syncBtn.className = "btn btn-primary";
+        syncB2.className = "status-tag tag-pending";
+        syncB2.textContent = "Pending Sync";
+        syncNote.textContent = "(Team / Sync • 18 KB)";
+      }
+
+      const pluginBtn = document.getElementById("btnV2PluginAction");
+      pluginBtn.className = hasPlugin ? "btn btn-green" : "btn btn-danger";
+
+      const uiBadge = document.getElementById("uiFileBadge");
+      const uiNote = document.getElementById("uiFileNote");
+      if (hasUI) {
+        uiBadge.textContent = "Fixed in v2.0";
+        uiNote.textContent = "(UI / Workbench • Patched in v2.0)";
+      } else {
+        uiBadge.textContent = "Saved";
+        uiNote.textContent = "(UI / Workbench • 11 KB)";
+      }
+    }
+
+    function runV2SyncAction() {
+      if (window.v1Fixed.sync) {
+        document.getElementById("v2SyncStillBroken").classList.remove("show");
+        document.getElementById("v2SyncSuccess").classList.add("show");
+        document.getElementById("syncBadge1").textContent = "Synced Just Now";
+        document.getElementById("syncBadge2").textContent = "Synced Just Now";
+      } else {
+        document.getElementById("v2SyncSuccess").classList.remove("show");
+        document.getElementById("v2SyncStillBroken").classList.add("show");
+      }
+    }
+
+    function runV2PluginAction() {
+      if (window.v1Fixed.plugin) {
+        document.getElementById("v2PluginStillBroken").classList.remove("show");
+        document.getElementById("v2PluginSuccess").classList.add("show");
+      } else {
+        document.getElementById("v2PluginSuccess").classList.remove("show");
+        document.getElementById("v2PluginStillBroken").classList.add("show");
+      }
+    }
+
+    function toggleV2UIAction() {
+      if (window.v1Fixed.ui) {
+        document.getElementById("v2BrokenUI").classList.remove("show");
+        document.getElementById("v2FixedUI").classList.add("show");
+      } else {
+        document.getElementById("v2FixedUI").classList.remove("show");
+        document.getElementById("v2BrokenUI").classList.add("show");
+      }
+    }
+
+    function submitV2UnfixedSyncBug() {
+      sendBugToAI({
+        release: "v2.0",
+        source_url: window.location.href,
+        title: "Fatal NullPointerException crash during workspace synchronization with remote server",
+        component: "Team",
+        description: "Clicking Sync Workspace freezes the portal and throws java.lang.NullPointerException: Cannot invoke RemoteSyncSession.acquireLock() because this.syncContext is null at RemoteSyncWorker.synchronizeWorkspace(RemoteSyncWorker.java:214). Deadlock occurs during concurrent workspace refresh, blocking all users from syncing project files."
+      }, document.getElementById("v2UnfixedSyncToast"), document.getElementById("btnSubmitV2UnfixedSync"), "🚀 Report Crash to AI Triage");
+    }
+
+    function submitV2UnfixedPluginBug() {
+      sendBugToAI({
+        release: "v2.0",
+        source_url: window.location.href,
+        title: "ClassLoaders dont handle CORBA or EJB lookups within a plug-in",
+        component: "Resources",
+        description: "Trying to connect to an application server from within Eclipse.  Tried ; utilizing both CORBA and EJB approaches.  At first; I thought that Eclipse ; wasnt finding the client .jars; so I extracted everything to a common ; directory and built a single plug-in .jar.  Still received the following ; exception.  With CORBA lookups; the result was similar; unable to create an ; instance of com.sybase.CORBA.ORB.  ; ; Possibly it has something to do with the Factory patterns utilized by both ; CORBA and"
+      }, document.getElementById("v2UnfixedPluginToast"), document.getElementById("btnSubmitV2UnfixedPlugin"), "🚀 Report Connection Failure to AI Triage");
+    }
+
+    function submitV2UnfixedUIBug() {
+      sendBugToAI({
+        release: "v2.0",
+        source_url: window.location.href,
+        title: "Minor UI toolbar button overlap and clipped tooltip label in Workspace Preferences dialog",
+        component: "UI",
+        description: "In the Workspace Preferences dialog, the Save Layout and Reset Defaults toolbar buttons overlap slightly and the cosmetic tooltip label text is clipped on resize. Purely cosmetic alignment defect with no functional crash or data loss."
+      }, document.getElementById("v2UnfixedUIToast"), document.getElementById("btnSubmitV2UnfixedUI"), "🚀 Report UI Issue to AI Triage");
+    }
+    function triggerV2NewBug() { document.getElementById("v2NewBugBox").classList.add("show"); }
+    function triggerV2DuplicateBug() { document.getElementById("v2DupBugBox").classList.add("show"); }
+    function triggerV2DuplicatePluginBug() { document.getElementById("v2DupPluginBox").classList.add("show"); }
+    function openCustomBugModal() { document.getElementById("customBugModal").classList.add("show"); }
+    function closeCustomBugModal() { document.getElementById("customBugModal").classList.remove("show"); }
+
+    async function sendBugToAI(payload, toastEl, btnEl, origLabel) {
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⚡ Sending to AI Triage..."; }
+      toastEl.classList.remove("show");
+      let submitted = false;
+      try {
+        const res = await fetch("/api/submit_portal_bug", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          submitted = true;
+          if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.style.opacity = "0.65";
+            btnEl.style.cursor = "not-allowed";
+            btnEl.textContent = `✓ Reported (#${data.portal_bug_id})`;
+          }
+          toastEl.innerHTML = `
+            <b>✓ Bug Report #${data.portal_bug_id} Submitted</b><br/>
+            Your issue has been logged and sent to the engineering team for triage.<br/>
+            <a href="/triage?bug_id=${encodeURIComponent(data.portal_bug_id)}" target="_blank" style="display:inline-block; margin-top:6px; font-weight:700; color:#1D4ED8;">
+              👉 Open in AI Triage Dashboard ↗
+            </a>
+          `;
+          toastEl.classList.add("show");
+          loadPortalBugs();
+        } else {
+          toastEl.innerHTML = `<b>Error:</b> ${data.message}`;
+          toastEl.classList.add("show");
+        }
+      } catch (err) {
+        toastEl.innerHTML = `<b>Connection Error:</b> ${err.message}`;
+        toastEl.classList.add("show");
+      } finally {
+        if (btnEl && !submitted) { btnEl.disabled = false; btnEl.textContent = origLabel; }
+      }
+    }
+
+    function submitV2NewBug() {
+      sendBugToAI({
+        release: "v2.0",
+        source_url: window.location.href,
+        title: "OutOfMemoryError heap exhaustion when exporting multi-chart analytics report to PDF",
+        component: "JDT",
+        description: "In the new v2.0 Analytics Export module, clicking Export Analytics PDF leaks high-DPI vector canvas image buffers and aborts with java.lang.OutOfMemoryError: Java heap space at PdfChartRenderer.renderHighDpiCanvas(PdfChartRenderer.java:147). Completely unrelated to workspace sync or UI toolbar."
+      }, document.getElementById("v2NewToast"), document.getElementById("btnSubmitV2New"), "🚀 Report Crash to AI Triage");
+    }
+
+    function submitV2DuplicateBug() {
+      sendBugToAI({
+        release: "v2.0",
+        source_url: window.location.href,
+        title: "Remote server workspace sync freezes and crashes with null reference lock error",
+        component: "Team",
+        description: "When refreshing project files against the remote server in the auto-sync queue, RemoteSyncWorker encounters a NullPointerException because syncContext is uninitialized while acquiring lock, causing a workspace synchronization deadlock that blocks users from syncing files."
+      }, document.getElementById("v2DupToast"), document.getElementById("btnSubmitV2Dup"), "🚀 Report Crash to AI Triage");
+    }
+
+    function submitV2DuplicatePluginBug() {
+      sendBugToAI({
+        release: "v2.0",
+        source_url: window.location.href,
+        title: "Plug-in ClassLoader fails CORBA and EJB application server lookup",
+        component: "Resources",
+        description: "Connecting to the remote enterprise application server from within a bundled plug-in .jar fails for both CORBA and EJB lookups. Even with all client jars packaged inside the plug-in directory, ClassLoader throws an exception and is unable to create an instance of com.sybase.CORBA.ORB due to Factory pattern classloading."
+      }, document.getElementById("v2DupPluginToast"), document.getElementById("btnSubmitV2DupPlugin"), "🚀 Report Connection Failure to AI Triage");
+    }
+
+    function submitCustomBug() {
+      const title = document.getElementById("customTitle").value.trim();
+      const comp = document.getElementById("customComp").value;
+      const desc = document.getElementById("customDesc").value.trim();
+      if (!title || !desc) { alert("Please enter both a bug title and description."); return; }
+      sendBugToAI({
+        release: "v2.0",
+        source_url: window.location.href,
+        title: title,
+        component: comp,
+        description: desc
+      }, document.getElementById("customToast"), null, "🚀 Submit to AI Triage");
+    }
+
+    async function loadPortalBugs() {
+      const box = document.getElementById("liveBugHistory");
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        applyDynamicV2Fixes(data.portal_bugs || []);
+        const bugs = (data.portal_bugs || []).filter(b => b.release === "v2.0");
+        if (bugs.length === 0) {
+          box.innerHTML = "No bugs reported in Release v2.0 yet.";
+          return;
+        }
+        box.innerHTML = bugs.slice().reverse().map(b => `
+          <div style="padding:8px 10px; border:1px solid #E2E8F0; border-radius:6px; margin-bottom:8px; background:#F8FAFC;">
+            <div style="display:flex; justify-content:space-between; font-weight:700; color:#003366;">
+              <span>#${b.issue_id} (${b.release})</span>
+              <span style="color:#16A34A;">Submitted</span>
+            </div>
+            <div style="font-size:12px; color:#334155; margin:3px 0;">${b.title}</div>
+            <a href="/triage?bug_id=${encodeURIComponent(b.issue_id)}" target="_blank" style="font-size:11.5px; color:#2563EB; font-weight:600;">Open in AI Triage ↗</a>
+          </div>
+        `).join("");
+      } catch (e) {
+        box.innerHTML = "Server offline.";
+      }
+    }
+    loadPortalBugs();
+  </script>
+</body>
+</html>

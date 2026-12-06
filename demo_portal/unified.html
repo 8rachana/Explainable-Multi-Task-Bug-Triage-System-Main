@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explainable Multi-Task Bug Triage — Unified Workspace &amp; AI Cockpit</title>
+  <style>
+    :root {
+      --navy-950: #0B192C;
+      --navy-800: #132A4A;
+      --blue-600: #2563EB;
+      --green-600: #16A34A;
+      --border: #1E3A5F;
+      --text-light: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    html, body { height: 100%; overflow: hidden; background: #F8FAFC; }
+
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .unified-nav {
+      background: linear-gradient(135deg, var(--navy-950), var(--navy-800));
+      color: var(--text-light);
+      height: 54px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(11, 25, 44, 0.25);
+      z-index: 20;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #CBD5E1;
+      padding: 7px 16px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .tab-btn.active {
+      background: #FFFFFF;
+      color: var(--navy-950);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    }
+
+    .pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #E2E8F0;
+    }
+    .tab-btn.active .pill-v1 { background: #FEE2E2; color: #B91C1C; }
+    .tab-btn.active .pill-v2 { background: #DCFCE7; color: #15803D; }
+    .tab-btn.active .pill-count { background: #DBEAFE; color: #1D4ED8; }
+    .pill-v1 { background: rgba(239, 68, 68, 0.25); color: #FECACA; }
+    .pill-v2 { background: rgba(34, 197, 94, 0.25); color: #BBF7D0; }
+    .pill-count { background: rgba(59, 130, 246, 0.30); color: #BFDBFE; }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #CBD5E1;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22C55E;
+      display: inline-block;
+      box-shadow: 0 0 6px #22C55E;
+    }
+
+    .frame-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .view-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #F8FAFC;
+      display: none;
+    }
+
+    .view-frame.active {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="unified-nav">
+      <div class="nav-brand">
+        <span>🛡️</span>
+        <span>Explainable Multi-Task Bug Triage System</span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Unified Workspace Navigation">
+        <button id="tabPortal" class="tab-btn active" onclick="switchTab('portal')">
+          <span>☁️ CloudSync App</span>
+          <span id="versionPill" class="pill pill-v1">v1.0</span>
+        </button>
+        <button id="tabTriage" class="tab-btn" onclick="switchTab('triage')">
+          <span>🎯 AI Triage Dashboard</span>
+          <span id="ticketCountPill" class="pill pill-count">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-status">
+        <span class="status-dot"></span>
+        <span>Live Phase 2 Engine</span>
+      </div>
+    </header>
+
+    <main class="frame-stage">
+      <iframe id="portalFrame" class="view-frame active" src="/portal" title="CloudSync Workspace Portal"></iframe>
+      <iframe id="triageFrame" class="view-frame" src="/triage" title="AI Bug Triage Dashboard"></iframe>
+    </main>
+  </div>
+
+  <script>
+    let currentTab = "portal";
+    let lastKnownVersion = null;
+
+    const tabPortal = document.getElementById("tabPortal");
+    const tabTriage = document.getElementById("tabTriage");
+    const portalFrame = document.getElementById("portalFrame");
+    const triageFrame = document.getElementById("triageFrame");
+    const versionPill = document.getElementById("versionPill");
+    const ticketCountPill = document.getElementById("ticketCountPill");
+
+    function switchTab(target, bugId) {
+      currentTab = target;
+      const isPortal = target === "portal";
+
+      tabPortal.classList.toggle("active", isPortal);
+      tabTriage.classList.toggle("active", !isPortal);
+      portalFrame.classList.toggle("active", isPortal);
+      triageFrame.classList.toggle("active", !isPortal);
+
+      if (!isPortal) {
+        if (bugId) {
+          triageFrame.src = `/triage?bug_id=${encodeURIComponent(bugId)}`;
+        } else {
+          // Gently sync ticket list when switching to Triage tab
+          try {
+            const syncBtns = triageFrame.contentDocument.querySelectorAll("button");
+            for (const b of syncBtns) {
+              if (b.textContent && b.textContent.includes("Sync")) {
+                b.click();
+                break;
+              }
+            }
+          } catch (e) {}
+        }
+      } else {
+        // Reload CloudSync portal if deployment version changed while in Triage tab
+        syncHeaderStatus(true);
+      }
+    }
+
+    // Seamlessly intercept /triage and /portal cross-links inside both iframes
+    // so everything stays inside ONE single unified screen without modifying either page
+    function wireIframeLinks(frameEl) {
+      try {
+        const doc = frameEl.contentDocument;
+        if (!doc) return;
+        doc.addEventListener("click", function (evt) {
+          const anchor = evt.target && evt.target.closest ? evt.target.closest("a[href]") : null;
+          if (!anchor) return;
+          const href = anchor.getAttribute("href") || "";
+          if (href.startsWith("/triage") || href.includes("localhost:8080/triage")) {
+            evt.preventDefault();
+            const url = new URL(href, window.location.origin);
+            const bugId = url.searchParams.get("bug_id");
+            switchTab("triage", bugId);
+          } else if (href === "/portal" || href.endsWith("/portal")) {
+            evt.preventDefault();
+            switchTab("portal");
+          }
+        }, true);
+      } catch (e) {}
+    }
+
+    portalFrame.addEventListener("load", () => wireIframeLinks(portalFrame));
+    triageFrame.addEventListener("load", () => wireIframeLinks(triageFrame));
+
+    async function syncHeaderStatus(reloadPortalIfChanged) {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const ver = (data.deployment && data.deployment.version) ? data.deployment.version.toLowerCase() : "v1";
+        const count = (data.portal_bugs || []).length;
+
+        versionPill.textContent = ver === "v2" ? "v2.0" : "v1.0";
+        versionPill.className = "pill " + (ver === "v2" ? "pill-v2" : "pill-v1");
+        ticketCountPill.textContent = String(count);
+
+        if (lastKnownVersion !== null && lastKnownVersion !== ver) {
+          // Version switched (e.g. Deploy v2.0 clicked in Triage) -> auto-refresh Portal frame
+          portalFrame.src = "/portal?t=" + Date.now();
+        }
+        lastKnownVersion = ver;
+      } catch (e) {}
+    }
+
+    syncHeaderStatus(false);
+    setInterval(() => syncHeaderStatus(false), 2000);
+  </script>
+</body>
+</html>

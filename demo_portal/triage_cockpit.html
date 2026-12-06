@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live AI Bug Triage Cockpit — Real Phase 2 Engine</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-card-subtle: #F1F5F9;
+      --border-color: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --text-faint: #64748B;
+      --navy-900: #002244;
+      --navy-800: #003366;
+      --navy-700: #0F4C81;
+      --blue-600: #2563EB;
+      --blue-100: #EFF6FF;
+      --red-600: #DC2626;
+      --red-100: #FEE2E2;
+      --orange-600: #EA580C;
+      --orange-100: #FFEDD5;
+      --amber-600: #D97706;
+      --amber-100: #FEF3C7;
+      --green-600: #16A34A;
+      --green-100: #DCFCE7;
+      --teal-600: #0D9488;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 12px rgba(0, 51, 102, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg-page); color: var(--text-main); line-height: 1.5; }
+    .app-container { max-width: 1440px; margin: 0 auto; padding: 20px 24px; }
+    .header-banner {
+      background: linear-gradient(135deg, var(--navy-800) 0%, var(--navy-700) 100%);
+      color: #fff;
+      padding: 18px 24px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .header-left h1 { font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .header-left p { font-size: 12.5px; opacity: 0.9; margin-top: 3px; }
+    .badge-live {
+      background: rgba(22, 163, 74, 0.25);
+      border: 1px solid #86EFAC;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 8px #4ADE80; }
+    .deploy-strip {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .deploy-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: var(--navy-900);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .deploy-btn:hover { background: #F1F5F9; }
+    .deploy-btn.active-v1 { background: #FEF2F2; border-color: #FCA5A5; color: #B91C1C; }
+    .deploy-btn.active-v2 { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      background: #FFFFFF;
+      padding: 6px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--navy-800); color: #FFFFFF; }
+    .cockpit-grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1024px) { .cockpit-grid { grid-template-columns: 1fr; } }
+    .sidebar-card, .content-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .card-title { font-size: 14.5px; font-weight: 700; color: var(--navy-800); }
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .form-control {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    textarea.form-control { min-height: 92px; resize: vertical; }
+    .btn-triage {
+      width: 100%;
+      padding: 11px 16px;
+      background: linear-gradient(135deg, var(--navy-800), var(--blue-600));
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-triage:disabled { opacity: 0.65; cursor: wait; }
+    .portal-ticket-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-color);
+      background: #F8FAFC;
+      margin-bottom: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .portal-ticket-btn:hover { border-color: var(--blue-600); background: var(--blue-100); }
+    .portal-ticket-btn.selected { border: 1.5px solid var(--navy-800); background: #EFF6FF; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--text-faint); text-transform: uppercase; }
+    .kpi-value { font-size: 19px; font-weight: 800; color: var(--navy-900); margin-top: 4px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .badge-p1 { background: #FEE2E2; color: #B91C1C; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 13px; display: inline-block; }
+    .badge-p2 { background: #FFEDD5; color: #C2410C; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 13px; display: inline-block; }
+    .badge-p3 { background: #FEF3C7; color: #B45309; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 13px; display: inline-block; }
+    .badge-p4 { background: #EFF6FF; color: #1D4ED8; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 13px; display: inline-block; }
+    .badge-p5 { background: #DCFCE7; color: #15803D; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 13px; display: inline-block; }
+    .row-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .row-2col { grid-template-columns: 1fr; } }
+    .dup-item {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      background: #F8FAFC;
+    }
+    .dup-item.confirmed { border-color: #FCA5A5; background: #FEF2F2; }
+    .progress-wrap { height: 7px; background: #E2E8F0; border-radius: 4px; overflow: hidden; margin: 7px 0; }
+    .progress-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+    .token-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      margin: 3px 4px 3px 0;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #FCA5A5;
+    }
+    .dossier-box {
+      background: #F8FAFC;
+      border-left: 3px solid var(--navy-700);
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .dossier-box.green { border-left-color: var(--green-600); background: #F0FDF4; }
+    .dossier-lbl { font-size: 11px; font-weight: 800; color: var(--navy-800); margin-bottom: 4px; }
+    .dev-item {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 9px;
+      background: #F8FAFC;
+    }
+    .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .agent-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .human-tag {
+      background: #EFF6FF;
+      border-left: 3px solid #2563EB;
+      color: #1E3A8A;
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      margin: 8px 0 10px 0;
+    }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+    .modal-box {
+      background: #FFFFFF;
+      width: 92%;
+      max-width: 600px;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const AGENT_LIST = [
+      {
+        name: "Agent 1: Ingestion & Noise Scrubbing",
+        human: "Cleans messy raw bug reports by stripping noise and combining the title, component, and stack trace into clean AI input.",
+        specs: ["Compiled Regex + NLTK Normalization", "Multi-Field Fusion (Title + Component + Description)", "Latency: ~15 ms | Zero tokenizer corruption"]
+      },
+      {
+        name: "Agent 2: Dual-Stream Subsystem & Radar Router",
+        human: "Routes each bug to the right software module and rapidly searches 10,000+ past bugs plus live portal tickets.",
+        specs: ["Stream A: Unsupervised LDA Topic Router (k=10)", "Stream B: Meta FAISS 384-d Dense + BM25Okapi via RRF", "Real-Time Live Portal Ticket Store Integration"]
+      },
+      {
+        name: "Agent 3: Cost-Sensitive Priority Classifier",
+        human: "Decides how urgent a bug is (P1 Blocker to P5 Trivial) while specifically catching rare critical crashes.",
+        specs: ["BERT-base + LoRA Rank-8 Adapter (1.15 MB Checkpoint)", "Multi-Class Focal Loss (gamma = 2.0) + Temp Calibration", "Predictive Shannon Entropy Human-in-the-Loop Gate"]
+      },
+      {
+        name: "Agent 4: Siamese Deduplicator & Developer Router",
+        human: "Detects if a newly reported bug is a duplicate of an earlier issue (even in different words) and picks the best developer.",
+        specs: ["Siamese Sentence-BERT (all-MiniLM-L6-v2) Cosine Metric", "Threshold >= 75% Confirmed Duplicate | 60-74% Related", "Tri-Factor Committer Affinity (Comp 45% + Topic 35% + KW 20%)"]
+      },
+      {
+        name: "Agent 5: Explainable AI (XAI) & RAG Fix Advisor",
+        human: "Highlights the exact words that caused the AI's decision and generates grounded root-cause & code patch guidance.",
+        specs: ["PyTorch Autograd Gradient x Input Saliency Attribution", "Grounded RAG Diagnostic Hypothesis & Patch Checklist", "Verifiable Precedent Citations ([Ref Bug #...])"]
+      }
+    ];
+
+    function App() {
+      const [activeTab, setActiveTab] = useState("cockpit");
+      const [deployVersion, setDeployVersion] = useState("v1");
+      const [deployedAt, setDeployedAt] = useState("");
+      const [engineReady, setEngineReady] = useState(false);
+      const [portalBugs, setPortalBugs] = useState([]);
+      const [selectedPortalBugId, setSelectedPortalBugId] = useState(null);
+
+      // Triage Form
+      const [inputTitle, setInputTitle] = useState("");
+      const [inputComp, setInputComp] = useState("Team");
+      const [inputDesc, setInputDesc] = useState("");
+      const [radarDepth, setRadarDepth] = useState(3);
+      const [saveToPortalPool, setSaveToPortalPool] = useState(false);
+
+      // Live URL Tester
+      const [externalUrl, setExternalUrl] = useState("");
+      const [isFetchingUrl, setIsFetchingUrl] = useState(false);
+      const [urlError, setUrlError] = useState("");
+
+      // Active Result
+      const [isLoading, setIsLoading] = useState(false);
+      const [triageData, setTriageData] = useState(null);
+      const [errorMsg, setErrorMsg] = useState("");
+
+      // Modals & Sprint Lookback Filter (Default: Last 1 Sprint = 15 Days)
+      const [lookbackWindow, setLookbackWindow] = useState("15d");
+      const [inspectedMatch, setInspectedMatch] = useState(null);
+      const [jiraModalOpen, setJiraModalOpen] = useState(false);
+      const [jiraStatus, setJiraStatus] = useState("idle");
+
+      const getFilteredRadar = (radar) => {
+        if (!radar) return null;
+        const pool = radar.all_matches || radar.matches || [];
+        let matches = [];
+        let windowLabel = "Last 1 Sprint (15 Days)";
+        if (lookbackWindow === "15d" || lookbackWindow === "30d") {
+          const maxDays = lookbackWindow === "15d" ? 15 : 30;
+          windowLabel = lookbackWindow === "15d" ? "Last 1 Sprint (15 Days)" : "Last 2 Sprints (30 Days)";
+          matches = pool
+            .filter((m) => {
+              const age = typeof m.age_days === "number" ? m.age_days : (m.source === "portal_live" ? 0 : 4500);
+              return age <= maxDays && Number(m.similarity_pct || 0) >= 60.0;
+            })
+            .map((m, i) => ({ ...m, rank: i + 1 }));
+        } else {
+          windowLabel = "Full 10k Eclipse Archive + Live Portal";
+          matches = (radar.matches || pool.slice(0, 3)).map((m, i) => ({ ...m, rank: i + 1 }));
+        }
+        const top = matches[0] || null;
+        const highestPct = top ? Number(top.similarity_pct || 0) : 0;
+        const confirmed = matches.find((m) => m.verdict === "DUPLICATE_FOUND" || Number(m.similarity_pct || 0) >= 75.0);
+        const hasConfirmed = Boolean(confirmed);
+        const action = hasConfirmed ? "MERGE_AND_CLOSE" : (highestPct >= 60.0 ? "CROSS_LINK_RELATED" : "TRIAGE_AS_NEW");
+        return {
+          ...radar,
+          matches,
+          match_count: matches.length,
+          has_confirmed_duplicate: hasConfirmed,
+          primary_parent_issue_id: confirmed ? confirmed.issue_id : null,
+          highest_similarity_pct: highestPct,
+          triage_action: action,
+          window_label: windowLabel
+        };
+      };
+      const activeRadar = triageData ? getFilteredRadar(triageData.radar) : null;
+
+      const refreshStatus = async (autoSelectBugId = null) => {
+        try {
+          const url = autoSelectBugId ? `/api/status?bug_id=${encodeURIComponent(autoSelectBugId)}` : "/api/status";
+          const res = await fetch(url);
+          const data = await res.json();
+          setEngineReady(Boolean(data.engine_ready));
+          if (data.deployment) {
+            setDeployVersion(data.deployment.version || "v1");
+            setDeployedAt(data.deployment.deployed_at || "");
+          }
+          setPortalBugs(data.portal_bugs || []);
+          if (data.selected_bug && data.selected_bug.triage_result) {
+            loadBugRecord(data.selected_bug);
+          }
+        } catch (err) {
+          console.error("Status fetch error:", err);
+        }
+      };
+
+      const loadBugRecord = (bugRecord) => {
+        setSelectedPortalBugId(bugRecord.issue_id);
+        setInputTitle(bugRecord.title || "");
+        setInputComp(bugRecord.component || "Core Runtime");
+        setInputDesc(bugRecord.description || "");
+        if (bugRecord.triage_result) {
+          setTriageData(bugRecord.triage_result);
+        }
+      };
+
+      const selectPortalBugById = async (bugId) => {
+        try {
+          const res = await fetch(`/api/portal_bug/${encodeURIComponent(bugId)}`);
+          const data = await res.json();
+          if (data.status === "success" && data.bug) {
+            loadBugRecord(data.bug);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const bugId = params.get("bug_id");
+        refreshStatus(bugId);
+        const timer = setInterval(() => refreshStatus(null), 5000);
+        return () => clearInterval(timer);
+      }, []);
+
+      const handleDeploySwitch = async (version, resetBugs = false) => {
+        try {
+          const res = await fetch("/api/deploy", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ version, reset_bugs: resetBugs })
+          });
+          const data = await res.json();
+          if (data.status === "success") {
+            setDeployVersion(data.deployment.version);
+            setDeployedAt(data.deployment.deployed_at);
+            if (resetBugs) {
+              setPortalBugs([]);
+              setTriageData(null);
+              setSelectedPortalBugId(null);
+            } else {
+              refreshStatus();
+            }
+          }
+        } catch (err) {
+          alert("Failed to switch deployment: " + err.message);
+        }
+      };
+
+      const handleRunRealTriage = async () => {
+        if (!inputTitle.trim() && !inputDesc.trim()) {
+          setErrorMsg("Please enter a bug title/description or click a submitted Portal Bug above.");
+          return;
+        }
+        setErrorMsg("");
+        setIsLoading(true);
+        try {
+          const res = await fetch("/api/triage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: inputTitle,
+              component: inputComp,
+              description: inputDesc,
+              top_k: radarDepth,
+              release: deployVersion === "v2" ? "v2.0" : "v1.0",
+              register_in_store: saveToPortalPool
+            })
+          });
+          const data = await res.json();
+          if (data.status === "success") {
+            setTriageData(data);
+            if (saveToPortalPool) refreshStatus();
+          } else {
+            setErrorMsg(data.message || "Inference failed.");
+          }
+        } catch (err) {
+          setErrorMsg("Server error: " + err.message);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      const handleFetchLiveUrl = async () => {
+        if (!externalUrl.trim()) return;
+        setUrlError("");
+        setIsFetchingUrl(true);
+        try {
+          const res = await fetch("/api/fetch_url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: externalUrl.trim() })
+          });
+          const data = await res.json();
+          if (data.status === "success") {
+            setInputTitle(data.title);
+            setInputComp(data.component || "Core Runtime");
+            setInputDesc(data.description);
+            setSelectedPortalBugId(null);
+          } else {
+            setUrlError(data.message || "Could not fetch URL.");
+          }
+        } catch (err) {
+          setUrlError("Fetch error: " + err.message);
+        } finally {
+          setIsFetchingUrl(false);
+        }
+      };
+
+      const handleDispatchJira = () => {
+        setJiraStatus("dispatching");
+        setTimeout(() => setJiraStatus("success"), 550);
+      };
+
+      return (
+        <div className="app-container">
+          {/* HEADER */}
+          <div className="header-banner">
+            <div className="header-left">
+              <h1>
+                <span>🎯 Autonomous Bug Triage Cockpit</span>
+                <span style={{ fontSize: "11.5px", background: "rgba(255,255,255,0.2)", padding: "2px 8px", borderRadius: "4px" }}>
+                  Live Phase 2 Neural Engine
+                </span>
+              </h1>
+              <p>Real-Time Multi-Task Prioritization, Siamese Duplicate Detection, Autograd XAI & Developer Routing</p>
+            </div>
+            <div className="badge-live">
+              <span className="pulse-dot"></span>
+              <span>{engineReady ? "Real Phase 2 Models Online" : "Connecting to Phase 2 Engine..."}</span>
+            </div>
+          </div>
+
+          {/* DEPLOYMENT CONTROL STRIP (SAME URL v1 -> v2) */}
+          <div className="deploy-strip">
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "12.5px", fontWeight: "700", color: "var(--navy-800)" }}>
+                ☁️ Local Target App (Same URL):
+              </span>
+              <a
+                href="/portal"
+                target="_blank"
+                style={{ fontSize: "12.5px", fontWeight: "700", color: "var(--blue-600)", textDecoration: "none", background: "#EFF6FF", padding: "4px 10px", borderRadius: "6px", border: "1px solid #BFDBFE" }}
+              >
+                http://localhost:8080/portal ↗
+              </a>
+              <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                Active Build: <b style={{ color: deployVersion === "v2" ? "#15803D" : "#B91C1C" }}>{deployVersion.toUpperCase()}</b> {deployedAt ? `(${deployedAt})` : ""}
+              </span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <button
+                className={`deploy-btn ${deployVersion === "v1" ? "active-v1" : ""}`}
+                onClick={() => handleDeploySwitch("v1", false)}
+              >
+                🚀 Deploy v1.0 (Buggy)
+              </button>
+              <button
+                className={`deploy-btn ${deployVersion === "v2" ? "active-v2" : ""}`}
+                onClick={() => handleDeploySwitch("v2", false)}
+              >
+                ✅ Deploy v2.0 (Patched — Same URL)
+              </button>
+              <button
+                className="deploy-btn"
+                onClick={() => { if (confirm("Reset live portal bugs and redeploy v1.0?")) handleDeploySwitch("v1", true); }}
+                title="Clear session bugs for a fresh walkthrough"
+              >
+                🔄 Reset Demo
+              </button>
+            </div>
+          </div>
+
+          {/* TABS */}
+          <div className="tabs-bar">
+            <button className={`tab-btn ${activeTab === "cockpit" ? "active" : ""}`} onClick={() => setActiveTab("cockpit")}>
+              🎯 1. Live Bug Triage & Duplicate Radar
+            </button>
+            <button className={`tab-btn ${activeTab === "agents" ? "active" : ""}`} onClick={() => setActiveTab("agents")}>
+              🤖 2. AI Agents & Model Health Telemetry
+            </button>
+            <button className={`tab-btn ${activeTab === "jira" ? "active" : ""}`} onClick={() => setActiveTab("jira")}>
+              🔗 3. Issue Tracker & Jira Dispatch
+            </button>
+          </div>
+
+          {/* TAB 1: LIVE BUG TRIAGE */}
+          {activeTab === "cockpit" && (
+            <div className="cockpit-grid">
+              {/* LEFT SIDEBAR */}
+              <div className="sidebar-card">
+                <div className="card-header-bar">
+                  <span className="card-title">📥 Incoming Portal Bugs ({portalBugs.length})</span>
+                  <button className="deploy-btn" style={{ padding: "3px 8px", fontSize: "11px" }} onClick={() => refreshStatus()}>↻ Sync</button>
+                </div>
+
+                {portalBugs.length === 0 ? (
+                  <div style={{ fontSize: "12px", color: "var(--text-muted)", background: "#F8FAFC", padding: "10px", borderRadius: "6px", border: "1px dashed #CBD5E1", marginBottom: "14px" }}>
+                    No bugs submitted from <code>/portal</code> yet. Open <a href="/portal" target="_blank" style={{ color: "#2563EB", fontWeight: "700" }}>Online Workspace Portal ↗</a>, trigger a v1.0 bug, and click Submit!
+                  </div>
+                ) : (
+                  <div style={{ maxHeight: "220px", overflowY: "auto", marginBottom: "14px" }}>
+                    {portalBugs.slice().reverse().map((b) => (
+                      <button
+                        key={b.issue_id}
+                        className={`portal-ticket-btn ${selectedPortalBugId === b.issue_id ? "selected" : ""}`}
+                        onClick={() => selectPortalBugById(b.issue_id)}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", fontWeight: "700" }}>
+                          <span style={{ color: "var(--navy-800)" }}>#{b.issue_id} • {b.release}</span>
+                          <span style={{ color: b.is_duplicate ? "#DC2626" : "#15803D" }}>
+                            {b.is_duplicate ? `DUPLICATE (#${b.parent_id})` : `${b.priority} • NEW`}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "12px", color: "var(--text-main)", marginTop: "3px" }}>{b.title}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* LIVE EXTERNAL URL TESTER */}
+                <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: "12px", marginBottom: "14px" }}>
+                  <label className="form-label">🌐 Optional: Fetch Any Live External URL (e.g., GitHub Issue)</label>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="https://github.com/owner/repo/issues/123"
+                      value={externalUrl}
+                      onChange={(e) => setExternalUrl(e.target.value)}
+                    />
+                    <button className="deploy-btn" onClick={handleFetchLiveUrl} disabled={isFetchingUrl} style={{ whiteSpace: "nowrap" }}>
+                      {isFetchingUrl ? "..." : "Fetch"}
+                    </button>
+                  </div>
+                  {urlError && <div style={{ fontSize: "11.5px", color: "#DC2626", marginTop: "4px" }}>{urlError}</div>}
+                </div>
+
+                {/* MANUAL / EDITABLE BUG INPUT */}
+                <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: "12px" }}>
+                  <div className="form-group">
+                    <label className="form-label">Defect Title:</label>
+                    <input type="text" className="form-control" value={inputTitle} onChange={(e) => setInputTitle(e.target.value)} placeholder="Enter or select a bug title..." />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Subsystem Component:</label>
+                    <select className="form-control" value={inputComp} onChange={(e) => setInputComp(e.target.value)}>
+                      <option value="Team">Team / Synchronization</option>
+                      <option value="Core Runtime">Core Runtime</option>
+                      <option value="UI">UI / Workbench</option>
+                      <option value="JDT">JDT / Export</option>
+                      <option value="Debug">Debug</option>
+                      <option value="SWT">SWT Graphics</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Description & Stack Trace:</label>
+                    <textarea className="form-control" value={inputDesc} onChange={(e) => setInputDesc(e.target.value)} placeholder="Paste error trace or description..." />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Duplicate Radar Depth (Top-K): {radarDepth}</label>
+                    <input type="range" min="1" max="5" value={radarDepth} onChange={(e) => setRadarDepth(+e.target.value)} style={{ width: "100%" }} />
+                  </div>
+                  <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--text-muted)", marginBottom: "10px", cursor: "pointer" }}>
+                    <input type="checkbox" checked={saveToPortalPool} onChange={(e) => setSaveToPortalPool(e.target.checked)} />
+                    <span>Also save this manual report to live duplicate store</span>
+                  </label>
+                  {errorMsg && <div style={{ fontSize: "12px", color: "#DC2626", marginBottom: "8px" }}>{errorMsg}</div>}
+                  <button className="btn-triage" onClick={handleRunRealTriage} disabled={isLoading}>
+                    {isLoading ? "⚡ Executing Real Phase 2 Neural Pipeline..." : "▶ Run Real Phase 2 AI Triage"}
+                  </button>
+                </div>
+              </div>
+
+              {/* RIGHT MAIN PANEL */}
+              <div>
+                {!triageData && !isLoading && (
+                  <div className="content-card" style={{ textAlign: "center", padding: "64px 28px", borderStyle: "dashed" }}>
+                    <div style={{ fontSize: "38px", marginBottom: "12px" }}>🎯</div>
+                    <h3 style={{ fontSize: "18px", color: "var(--navy-900)", marginBottom: "8px" }}>
+                      Ready for Live Phase 2 AI Triage
+                    </h3>
+                    <p style={{ fontSize: "13px", color: "var(--text-muted)", maxWidth: "540px", margin: "0 auto" }}>
+                      Submit a bug from the <a href="/portal" target="_blank" style={{ color: "#2563EB", fontWeight: "700" }}>Online Workspace Portal (v1.0 / v2.0)</a> or click a received ticket on the left to inspect real LoRA Priority, Siamese Duplicate Detection, PyTorch Autograd XAI, and Developer Routing.
+                    </p>
+                  </div>
+                )}
+
+                {isLoading && (
+                  <div className="content-card" style={{ textAlign: "center", padding: "64px 28px" }}>
+                    <h3 style={{ fontSize: "18px", color: "var(--navy-900)", marginBottom: "8px" }}>
+                      ⚡ Running Real PyTorch Phase 2 Inference...
+                    </h3>
+                    <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>
+                      Executing LDA Router → FAISS + BM25 + Siamese SBERT → BERT LoRA Focal Classifier → Autograd Gradient × Input XAI → RAG Advisor...
+                    </p>
+                  </div>
+                )}
+
+                {triageData && !isLoading && (
+                  <>
+                    {/* SOURCE / DUPLICATE ALERT BANNER */}
+                    <div style={{
+                      padding: "11px 15px",
+                      borderRadius: "8px",
+                      marginBottom: "14px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                      background: activeRadar.has_confirmed_duplicate
+                        ? "#FEF2F2"
+                        : (activeRadar.triage_action === "CROSS_LINK_RELATED" ? "#FFFBEB" : "#F0FDF4"),
+                      border: `1.5px solid ${
+                        activeRadar.has_confirmed_duplicate
+                          ? "#FCA5A5"
+                          : (activeRadar.triage_action === "CROSS_LINK_RELATED" ? "#FCD34D" : "#86EFAC")
+                      }`,
+                      fontSize: "13px"
+                    }}>
+                      <div>
+                        {activeRadar.has_confirmed_duplicate ? (
+                          <span style={{ color: "#991B1B", fontWeight: "700" }}>
+                            🔁 CONFIRMED DUPLICATE DETECTED — Matches Ticket #{activeRadar.primary_parent_issue_id} ({activeRadar.highest_similarity_pct}% Siamese SBERT • {activeRadar.window_label})
+                          </span>
+                        ) : activeRadar.triage_action === "CROSS_LINK_RELATED" ? (
+                          <span style={{ color: "#92400E", fontWeight: "700" }}>
+                            🔗 RELATED DEFECTS IDENTIFIED — Not a Confirmed Duplicate (Highest: {activeRadar.highest_similarity_pct}% • {activeRadar.window_label})
+                          </span>
+                        ) : (
+                          <span style={{ color: "#166534", fontWeight: "700" }}>
+                            🆕 GENUINELY NEW / UNIQUE DEFECT — No Duplicates Found ({activeRadar.window_label})
+                          </span>
+                        )}
+                      </div>
+                      <span style={{ fontSize: "11.5px", fontWeight: "700", background: "#FFFFFF", padding: "3px 9px", borderRadius: "4px", border: "1px solid #CBD5E1", color: "var(--navy-800)" }}>
+                        {triageData.portal_bug_id ? `Ticket #${triageData.portal_bug_id} • ` : ""}{triageData.release} • REAL AI OUTPUT
+                      </span>
+                    </div>
+
+                    {/* KPI STRIP */}
+                    <div className="kpi-grid">
+                      <div className="kpi-card">
+                        <div className="kpi-label">Predicted Priority</div>
+                        <div style={{ marginTop: "6px" }}>
+                          <span className={`badge-${triageData.priority.predicted_priority.toLowerCase()}`}>
+                            {triageData.priority.predicted_priority} ({triageData.priority.severity_name.split("/")[0].trim()})
+                          </span>
+                        </div>
+                        <div className="kpi-sub">Severity Rank: <b>{triageData.priority.severity_rank}/5</b></div>
+                      </div>
+
+                      <div className="kpi-card">
+                        <div className="kpi-label">Resolution SLA</div>
+                        <div className="kpi-value">{triageData.priority.target_sla}</div>
+                        <div className="kpi-sub"><code>{triageData.priority.escalation_channel}</code></div>
+                      </div>
+
+                      <div className="kpi-card">
+                        <div className="kpi-label">Calibrated Confidence</div>
+                        <div className="kpi-value">{triageData.priority.confidence_pct}%</div>
+                        <div className="kpi-sub">Margin: +{triageData.priority.prediction_margin_pct}% vs {triageData.priority.top2_priority}</div>
+                      </div>
+
+                      <div className="kpi-card">
+                        <div className="kpi-label">Predictive Entropy</div>
+                        <div className="kpi-value">{triageData.priority.uncertainty_score}</div>
+                        <div className="kpi-sub" style={{ color: triageData.priority.needs_human_triage ? "#D97706" : "#16A34A", fontWeight: "700" }}>
+                          {triageData.priority.triage_status}
+                        </div>
+                      </div>
+
+                      <div className="kpi-card">
+                        <div className="kpi-label">Real AI Latency</div>
+                        <div className="kpi-value">{triageData.latency_ms} ms</div>
+                        <div className="kpi-sub" style={{ color: "#16A34A", fontWeight: "700" }}>Live PyTorch Inference</div>
+                      </div>
+                    </div>
+
+                    {/* ROW 2: DUPLICATE RADAR & XAI */}
+                    <div className="row-2col">
+                      <div className="content-card">
+                        <div className="card-header-bar" style={{ gap: "8px", flexWrap: "wrap" }}>
+                          <span className="card-title">1. Siamese Duplicate Radar</span>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <select
+                              value={lookbackWindow}
+                              onChange={(e) => setLookbackWindow(e.target.value)}
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: "700",
+                                padding: "3px 7px",
+                                borderRadius: "5px",
+                                border: "1px solid #CBD5E1",
+                                background: "#F8FAFC",
+                                color: "var(--navy-800)",
+                                cursor: "pointer"
+                              }}
+                              title="Restrict duplicate search timeline"
+                            >
+                              <option value="15d">🕒 Last 1 Sprint (15 Days)</option>
+                              <option value="30d">🕒 Last 2 Sprints (30 Days)</option>
+                              <option value="all">📚 Full 10k Eclipse Archive</option>
+                            </select>
+                            <span style={{ fontSize: "11px", color: "var(--text-faint)", fontWeight: "700" }}>
+                              Action: {activeRadar.triage_action}
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginBottom: "10px" }}>
+                          Window: <b>{activeRadar.window_label}</b> (≥75% Duplicate • 60–74% Related • &lt;60% Distinct)
+                        </div>
+
+                        {activeRadar.matches.length === 0 ? (
+                          <div style={{
+                            padding: "14px",
+                            borderRadius: "8px",
+                            background: "#F0FDF4",
+                            border: "1px solid #BBF7D0",
+                            color: "#166534",
+                            fontSize: "12.5px"
+                          }}>
+                            <b>✅ No duplicate or related bugs found in {activeRadar.window_label}.</b>
+                            <div style={{ fontSize: "11.5px", color: "#475569", marginTop: "4px" }}>
+                              Older 2001–2013 Eclipse bugs are hidden by the Sprint lookback filter. Switch the dropdown above to <b>Full 10k Eclipse Archive</b> anytime to inspect archived historical neighbors.
+                            </div>
+                          </div>
+                        ) : activeRadar.matches.map((m) => (
+                          <div key={`${m.source}-${m.issue_id}-${m.rank}`} className={`dup-item ${m.verdict === "DUPLICATE_FOUND" ? "confirmed" : ""}`}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <b style={{ fontSize: "12.5px", color: "var(--navy-900)" }}>
+                                #{m.rank} Bug #{m.issue_id} [{m.component}]
+                              </b>
+                              <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                                <span style={{
+                                  fontSize: "10.5px",
+                                  fontWeight: "700",
+                                  padding: "2px 7px",
+                                  borderRadius: "4px",
+                                  background: m.source === "portal_live" ? "#DBEAFE" : "#E2E8F0",
+                                  color: m.source === "portal_live" ? "#1E40AF" : "#475569"
+                                }}>
+                                  {m.source === "portal_live" ? `Portal ${m.release || "v1.0"}` : "Historical Eclipse"}
+                                </span>
+                                <button
+                                  className="deploy-btn"
+                                  style={{ padding: "2px 8px", fontSize: "11px" }}
+                                  onClick={() => setInspectedMatch(m)}
+                                >
+                                  🔍 Inspect
+                                </button>
+                              </div>
+                            </div>
+                            <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "4px" }}>{m.title}</div>
+                            <div style={{ fontSize: "11px", color: "#64748B", marginTop: "4px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                              <span>🏃 <b>{m.sprint || (m.source === "portal_live" ? "Sprint 24" : "Archived Release")}</b></span>
+                              <span>• 🖥️ {m.screen || `${m.component} Module`}</span>
+                              <span>• 👤 {m.reporter || (m.source === "portal_live" ? "QA Engineer" : "Eclipse Archive")}</span>
+                              <span>• 📅 {m.source === "portal_live" ? (m.age_days === 0 ? "Today (0d ago)" : `${m.age_days}d ago`) : "Archived (2001–2013)"}</span>
+                            </div>
+                            <div className="progress-wrap">
+                              <div
+                                className="progress-fill"
+                                style={{
+                                  width: `${Math.min(100, m.similarity_pct)}%`,
+                                  background: m.similarity_pct >= 75 ? "#DC2626" : (m.similarity_pct >= 60 ? "#D97706" : "#2563EB")
+                                }}
+                              />
+                            </div>
+                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px" }}>
+                              <b style={{ color: m.similarity_pct >= 75 ? "#DC2626" : (m.similarity_pct >= 60 ? "#B45309" : "#475569") }}>
+                                {m.badge}
+                              </b>
+                              <b>{m.similarity_pct}% Siamese Cosine</b>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="content-card">
+                        <div className="card-header-bar">
+                          <span className="card-title">2. Explainable AI (XAI) Token Attribution</span>
+                          <span style={{ fontSize: "11px", color: "var(--text-faint)", fontWeight: "700" }}>Autograd Gradient × Input</span>
+                        </div>
+                        <div style={{ fontSize: "11.5px", fontWeight: "700", color: "var(--text-muted)", marginBottom: "6px" }}>
+                          TOP DRIVING TOKENS FOR {triageData.xai.explained_priority}:
+                        </div>
+                        <div style={{ marginBottom: "10px" }}>
+                          {(triageData.xai.top_driving_tokens || []).map((t, i) => (
+                            <span key={i} className="token-pill">
+                              {t.token} ({t.attribution >= 0 ? "+" : ""}{Number(t.attribution).toFixed(2)})
+                            </span>
+                          ))}
+                        </div>
+                        <div className="dossier-box">
+                          <div className="dossier-lbl">XAI NATURAL LANGUAGE RATIONALE:</div>
+                          <div>{triageData.xai.xai_decision_rationale}</div>
+                        </div>
+                        <div style={{ background: "#0F172A", color: "#E2E8F0", padding: "10px 12px", borderRadius: "6px", fontFamily: "Consolas, monospace", fontSize: "11.5px", maxHeight: "120px", overflowY: "auto" }}>
+                          <div style={{ fontSize: "10px", color: "#94A3B8", marginBottom: "4px" }}>TOKEN SALIENCY HEATMAP MARKUP:</div>
+                          {triageData.xai.heatmap_markup}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* ROW 3: RAG ADVISOR & DEVELOPER ROUTING */}
+                    <div className="row-2col">
+                      <div className="content-card">
+                        <div className="card-header-bar">
+                          <span className="card-title">3. Generative RAG Root-Cause & Remediation</span>
+                          <span style={{ fontSize: "11px", color: "#16A34A", fontWeight: "700" }}>Citation-Grounded</span>
+                        </div>
+                        <div className="dossier-box">
+                          <div className="dossier-lbl">DIAGNOSTIC ROOT-CAUSE HYPOTHESIS:</div>
+                          <div>{triageData.rag.root_cause_hypothesis}</div>
+                        </div>
+                        <div className="dossier-box green">
+                          <div className="dossier-lbl">RECOMMENDED CODE PATCH DIRECTIONS:</div>
+                          <ul style={{ paddingLeft: "16px", marginTop: "4px" }}>
+                            {(triageData.rag.recommended_patch_direction || []).map((step, i) => (
+                              <li key={i} style={{ marginBottom: "4px" }}>{step}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>
+                          <b>Grounded Citations:</b>{" "}
+                          {(triageData.rag.citations || []).map(c => c.citation_tag).join(", ") || "Live Portal Trace"}
+                        </div>
+                      </div>
+
+                      <div className="content-card">
+                        <div className="card-header-bar">
+                          <span className="card-title">4. Tri-Factor Developer Assignment Routing</span>
+                          <span style={{ fontSize: "11px", color: "var(--text-faint)", fontWeight: "700" }}>
+                            Topic: {triageData.topic?.topic_name?.split("(")[0] || "Core"}
+                          </span>
+                        </div>
+                        {(triageData.developer || []).map((dev, idx) => (
+                          <div key={idx} className="dev-item">
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <b style={{ fontSize: "13px", color: "var(--navy-900)" }}>#{idx + 1} {dev.name}</b>
+                              <span style={{ fontSize: "12px", fontWeight: "800", color: "#15803D", background: "#DCFCE7", padding: "2px 8px", borderRadius: "4px" }}>
+                                {dev.match_confidence_pct}% Match
+                              </span>
+                            </div>
+                            <div style={{ fontSize: "11.5px", color: "var(--blue-600)", marginTop: "2px" }}>
+                              {dev.role} • <code>{dev.handle}</code>
+                            </div>
+                            <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "5px" }}>{dev.rationale}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: AI AGENTS TELEMETRY */}
+          {activeTab === "agents" && (
+            <div className="agent-grid">
+              {AGENT_LIST.map((ag, i) => (
+                <div key={i} className="agent-card">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <b style={{ fontSize: "14px", color: "var(--navy-800)" }}>{ag.name}</b>
+                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#15803D", background: "#DCFCE7", padding: "2px 8px", borderRadius: "10px" }}>● Online</span>
+                  </div>
+                  <div className="human-tag">{ag.human}</div>
+                  <ul style={{ paddingLeft: "18px", fontSize: "12.5px", color: "var(--text-muted)" }}>
+                    {ag.specs.map((s, j) => <li key={j} style={{ marginBottom: "4px" }}>{s}</li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* TAB 3: JIRA WEBHOOK DISPATCH */}
+          {activeTab === "jira" && (
+            <div className="content-card" style={{ maxWidth: "760px" }}>
+              <div className="card-header-bar">
+                <span className="card-title">🔗 Atlassian Jira Cloud REST Webhook Dispatch</span>
+                <span style={{ fontSize: "11.5px", fontWeight: "700", color: "#15803D", background: "#DCFCE7", padding: "3px 10px", borderRadius: "12px" }}>● Ready to Dispatch</span>
+              </div>
+              <p style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "14px" }}>
+                Automatically dispatches the triaged Portal defect (priority, duplicate verdict, assigned developer, and grounded citations) into your active sprint backlog.
+              </p>
+              <div className="dossier-box">
+                <div><b>Target Project:</b> <code>JIRA-CLOUDSYNC-TRIAGE</code></div>
+                <div><b>Active Defect:</b> {triageData ? triageData.input.title : "Run triage on a Portal bug in Tab 1 first (or dispatch default preview)"}</div>
+                <div><b>Predicted Priority:</b> {triageData ? triageData.priority.predicted_priority : "P1"}</div>
+              </div>
+              <button className="btn-triage" style={{ width: "auto" }} onClick={() => { setJiraStatus("idle"); setJiraModalOpen(true); }}>
+                🚀 Configure Webhook & Dispatch to Jira
+              </button>
+            </div>
+          )}
+
+          {/* INSPECT MATCHED DEFECT MODAL (LOCAL IN-APP INSPECTOR - ZERO BROKEN EXTERNAL LINKS) */}
+          {inspectedMatch && (
+            <div className="modal-overlay" onClick={() => setInspectedMatch(null)}>
+              <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                  <h3 style={{ fontSize: "16px", color: "var(--navy-800)" }}>🔍 Defect Inspector: Bug #{inspectedMatch.issue_id}</h3>
+                  <button className="deploy-btn" onClick={() => setInspectedMatch(null)}>✕</button>
+                </div>
+                <div className="dossier-box">
+                  <div><b>Source:</b> {inspectedMatch.source === "portal_live" ? `Live Workspace Portal (${inspectedMatch.release})` : "Local Historical Eclipse Dataset (Offline Archive)"}</div>
+                  <div><b>Sprint:</b> {inspectedMatch.sprint || (inspectedMatch.source === "portal_live" ? "Sprint 24" : "Archived Release")} | <b>Functionality / Screen:</b> {inspectedMatch.screen || `${inspectedMatch.component} Subsystem`}</div>
+                  <div><b>Raised By:</b> {inspectedMatch.reporter || (inspectedMatch.source === "portal_live" ? "QA Engineer (CloudSync Portal)" : "Eclipse Community Archive")} | <b>Raised:</b> {inspectedMatch.submitted_at || "Archived"} {inspectedMatch.source === "portal_live" ? `(${inspectedMatch.age_days === 0 ? "Today, 0 days old" : inspectedMatch.age_days + " days old"})` : ""}</div>
+                  <div><b>Component:</b> {inspectedMatch.component} | <b>Priority:</b> {inspectedMatch.priority}</div>
+                  <div><b>Siamese Cosine Similarity:</b> <b>{inspectedMatch.similarity_pct}%</b> — {inspectedMatch.badge}</div>
+                </div>
+                <div style={{ fontSize: "13px", fontWeight: "700", marginBottom: "6px" }}>{inspectedMatch.title}</div>
+                <div style={{ fontSize: "12.5px", color: "var(--text-muted)", background: "#F8FAFC", padding: "10px", borderRadius: "6px", border: "1px solid #E2E8F0", whiteSpace: "pre-wrap" }}>
+                  {inspectedMatch.description || "Archived historical record indexed inside local Meta FAISS vector store (Phase2/models/radar_index)."}
+                </div>
+                <div style={{ marginTop: "12px", fontSize: "12px", color: "#15803D", fontWeight: "600" }}>
+                  Recommended Policy: {inspectedMatch.recommended_action}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* JIRA DISPATCH MODAL */}
+          {jiraModalOpen && (
+            <div className="modal-overlay" onClick={() => setJiraModalOpen(false)}>
+              <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+                <h3 style={{ fontSize: "16px", color: "var(--navy-800)", marginBottom: "10px" }}>🚀 Automated Jira Incident Dispatch</h3>
+                <div className="dossier-box">
+                  <div><b>Endpoint:</b> <code>POST /rest/api/2/issue</code></div>
+                  <div><b>Summary:</b> {triageData ? triageData.input.title : "Workspace Sync Crash"}</div>
+                  <div><b>Priority:</b> {triageData ? triageData.priority.predicted_priority : "P1"} | <b>SLA:</b> {triageData ? triageData.priority.target_sla : "< 4 Hours"}</div>
+                  <div><b>Assignee:</b> {triageData?.developer?.[0]?.name || "Michael Valenta"}</div>
+                </div>
+                {jiraStatus === "dispatching" && <div style={{ color: "var(--navy-700)", fontWeight: "700", marginBottom: "10px" }}>⏳ Posting Webhook Payload...</div>}
+                {jiraStatus === "success" && (
+                  <div className="dossier-box green">
+                    <b>✅ HTTP 201 Created — Ticket #JIRA-2026-9812 Dispatched!</b>
+                  </div>
+                )}
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                  <button className="deploy-btn" onClick={() => setJiraModalOpen(false)}>Close</button>
+                  {jiraStatus !== "success" && (
+                    <button className="btn-triage" style={{ width: "auto", padding: "7px 14px" }} onClick={handleDispatchJira}>
+                      Confirm Dispatch
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
